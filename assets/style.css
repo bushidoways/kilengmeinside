@@ -128,7 +128,7 @@ details>div a{display:inline-flex;align-items:center;min-height:44px;font-weight
 
 @media(max-width:760px){
   .nav{font-size:1rem}
-  .nav .nama span,.nav li:nth-child(1),.nav li:nth-child(3){display:none}
+  .nav .nama span,.nav li:nth-child(1),.nav li:nth-child(4){display:none}
   .tentang,.kepala,.kegiatan{grid-template-columns:minmax(0,1fr)}
   .tentang{padding-top:5rem}
   .judul h1 span{display:block}
