@@ -4,9 +4,11 @@ const tenang = matchMedia('(prefers-reduced-motion: reduce)');
 const jepit = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const halus = (a, b, x) => { x = jepit((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 
-// s: { fajar, ufuk, tampak, bawah, jalan }, dibaca tiap bingkai. Mengembalikan fungsi untuk meminta gambar ulang.
+// s: { fajar, ufuk, tampak, bawah, jalan }, dibaca tiap bingkai.
+// Dengan s.ukuran = [lebar, tinggi], hanya satu gambar diam yang dibuat, lalu s.selesai() dipanggil (dipakai kartu bagikan).
+// Mengembalikan fungsi untuk meminta gambar ulang.
 function medan(kanvas, s, daftar) {
-const gl = kanvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true });
+const gl = kanvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: !!s.ukuran });
 if (!gl) return () => {};
 const JAUH = 150, LANGKAH = .75, NX = 170, NZ = 200;
 const kelok = z => Math.sin(z * .045) * 5 + Math.sin(z * .019 + 1) * 8;
@@ -108,7 +110,7 @@ async function mulai() {
 function ukur() {
   if (siap) {
     const r = Math.min(devicePixelRatio || 1, 1.75);
-    kanvas.width = innerWidth * r; kanvas.height = innerHeight * r; gl.viewport(0, 0, kanvas.width, kanvas.height);
+    [kanvas.width, kanvas.height] = s.ukuran || [innerWidth * r, innerHeight * r]; gl.viewport(0, 0, kanvas.width, kanvas.height);
   }
   minta();
 }
@@ -121,8 +123,8 @@ function bingkai(now) {
   const k = tenang.matches ? 1 : 1 - Math.exp(-dt * 5);
   for (const i in lampu) lampu[i] += (tuju[i] - lampu[i]) * k;
 
-  const z = s.jalan + waktu * 1.1 + 40, dpn = z + 13;
-  const ayun = tenang.matches ? 0 : Math.sin(waktu * .6) * 3.2 * (1 - lampu.aktif);
+  const z = s.jalan + waktu * 1.1 + 40, dpn = z + (s.ukuran ? 27 : 13);
+  const ayun = tenang.matches || s.ukuran ? 0 : Math.sin(waktu * .6) * 3.2 * (1 - lampu.aktif);
   const lx = kelok(dpn) + ayun + lampu.x * 13, lz = dpn - lampu.y * 9;
   const asp = kanvas.width / kanvas.height;
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -133,9 +135,9 @@ function bingkai(now) {
   gl.uniform3fv(U.uKabut, s.bawah);
   gl.uniform2f(U.uLampu, lx, lz);
   gl.uniform1f(U.uSiang, halus(.25, .8, s.fajar));
-  gl.uniform1f(U.uNyala, tenang.matches ? 1 : halus(200, 2400, now - t0));
+  gl.uniform1f(U.uNyala, tenang.matches || s.ukuran ? 1 : halus(200, 2400, now - t0));
   gl.drawElements(gl.TRIANGLES, NX * NZ * 6, gl.UNSIGNED_SHORT, 0);
-  if (!tenang.matches) minta();
+  if (s.ukuran) { siap = false; s.selesai(); } else if (!tenang.matches) minta();
 }
 
 addEventListener('resize', ukur);
